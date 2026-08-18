@@ -1,0 +1,19 @@
+{
+  "name": "Cadência — treino de piano",
+  "short_name": "Cadência",
+  "description": "Treino por intervalos para estudo de piano: divide o estudo em frases, com blocos cronometrados e descansos.",
+  "lang": "pt-PT",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14100D",
+  "theme_color": "#14100D",
+  "categories": ["music", "education", "productivity"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

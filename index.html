@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme-source="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100D">
+<meta name="description" content="Cadência — treino por intervalos para estudo de piano. Divide o estudo em frases, com blocos cronometrados e descansos.">
+<title>Cadência</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cadência">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ═══════════ Início: biblioteca de treinos ═══════════ -->
+<section class="view" id="view-home" hidden>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">
+        <span class="brand-name">Cadência</span>
+        <span class="brand-tag">treino por frases ao piano</span>
+      </span>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" type="button" data-go="history" aria-label="Histórico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7v5l3.5 2.5M21 12a9 9 0 1 1-2.6-6.4M21 3.5V9h-5.5"/></svg>
+      </button>
+      <button class="icon-btn" type="button" id="btn-settings" aria-label="Definições">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M4.2 7.5l1.9 1.1M17.9 15.4l1.9 1.1M19.8 7.5l-1.9 1.1M6.1 15.4l-1.9 1.1"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="scroll">
+    <p class="section-label">Os teus treinos</p>
+    <ul class="routine-list" id="routine-list"></ul>
+    <p class="empty" id="routines-empty" hidden>Ainda não tens treinos. Cria o primeiro e divide o estudo em frases.</p>
+  </main>
+
+  <footer class="dock">
+    <button class="btn btn-primary btn-lg" type="button" id="btn-new-routine">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Novo treino
+    </button>
+  </footer>
+</section>
+
+<!-- ═══════════ Editor ═══════════ -->
+<section class="view" id="view-editor" hidden>
+  <header class="topbar">
+    <button class="icon-btn" type="button" id="editor-back" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 class="topbar-title" id="editor-title">Novo treino</h1>
+    <button class="btn btn-quiet" type="button" id="editor-save">Guardar</button>
+  </header>
+
+  <main class="scroll">
+    <label class="field">
+      <span class="field-label">Nome do treino</span>
+      <input type="text" id="routine-name" placeholder="ex.: Chopin op. 9 n.º 2" maxlength="60" autocomplete="off">
+    </label>
+
+    <div class="row-between">
+      <p class="section-label">Blocos</p>
+      <p class="total-chip" id="editor-total">0:00</p>
+    </div>
+
+    <ul class="block-list" id="block-list"></ul>
+    <p class="empty" id="blocks-empty" hidden>Sem blocos. Junta uma frase para estudar e um descanso.</p>
+
+    <div class="add-row">
+      <button class="btn btn-outline" type="button" data-add="work">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Frase
+      </button>
+      <button class="btn btn-outline btn-rest" type="button" data-add="rest">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Descanso
+      </button>
+    </div>
+
+    <div class="rounds-card">
+      <div>
+        <p class="rounds-title">Repetir o treino todo</p>
+        <p class="rounds-hint">Voltar ao início quando chegar ao fim</p>
+      </div>
+      <div class="stepper">
+        <button class="step-btn" type="button" id="rounds-minus" aria-label="Menos uma volta">−</button>
+        <span class="step-value" id="rounds-value">1×</span>
+        <button class="step-btn" type="button" id="rounds-plus" aria-label="Mais uma volta">+</button>
+      </div>
+    </div>
+
+    <button class="btn btn-danger-quiet" type="button" id="editor-delete" hidden>Eliminar treino</button>
+  </main>
+</section>
+
+<!-- ═══════════ Cronómetro ═══════════ -->
+<section class="view view-runner" id="view-runner" hidden>
+  <header class="topbar topbar-runner">
+    <button class="icon-btn" type="button" id="runner-close" aria-label="Terminar treino">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <p class="runner-routine" id="runner-routine"></p>
+    <p class="runner-count" id="runner-count"></p>
+  </header>
+
+  <div class="stage">
+    <p class="kind-chip" id="runner-kind">Estudo</p>
+    <h1 class="phrase" id="runner-phrase">Frase</h1>
+
+    <div class="dial">
+      <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="ring-track" cx="60" cy="60" r="54"></circle>
+        <circle class="ring-fill" id="ring-fill" cx="60" cy="60" r="54"></circle>
+      </svg>
+      <div class="dial-center">
+        <p class="clock" id="runner-clock">0:00</p>
+        <p class="rep" id="runner-rep"></p>
+      </div>
+    </div>
+
+    <p class="next-up" id="runner-next"></p>
+  </div>
+
+  <footer class="dock dock-runner">
+    <div class="session-bar">
+      <div class="session-fill" id="session-fill"></div>
+    </div>
+    <p class="session-meta"><span id="session-elapsed">0:00</span> decorridos · faltam <span id="session-left">0:00</span></p>
+    <div class="transport">
+      <button class="icon-btn icon-btn-lg" type="button" id="btn-prev" aria-label="Bloco anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6v12M16 6.5L9 12l7 5.5z" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="play-btn" type="button" id="btn-play" aria-label="Pausa">
+        <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+        <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 5.5v13L19 12z" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="icon-btn icon-btn-lg" type="button" id="btn-next" aria-label="Bloco seguinte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6v12M8 6.5L15 12l-7 5.5z" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </footer>
+</section>
+
+<!-- ═══════════ Resumo final ═══════════ -->
+<section class="view" id="view-summary" hidden>
+  <main class="scroll scroll-center">
+    <p class="summary-eyebrow" id="summary-eyebrow">Treino concluído</p>
+    <h1 class="summary-title" id="summary-title"></h1>
+    <div class="summary-grid">
+      <div class="stat"><p class="stat-value" id="sum-total">0</p><p class="stat-label">total</p></div>
+      <div class="stat"><p class="stat-value stat-work" id="sum-work">0</p><p class="stat-label">a tocar</p></div>
+      <div class="stat"><p class="stat-value stat-rest" id="sum-rest">0</p><p class="stat-label">descanso</p></div>
+    </div>
+    <p class="section-label">Por frase</p>
+    <ul class="phrase-tally" id="sum-phrases"></ul>
+  </main>
+  <footer class="dock dock-split">
+    <button class="btn btn-outline btn-lg" type="button" id="sum-again">Repetir</button>
+    <button class="btn btn-primary btn-lg" type="button" id="sum-home">Início</button>
+  </footer>
+</section>
+
+<!-- ═══════════ Histórico ═══════════ -->
+<section class="view" id="view-history" hidden>
+  <header class="topbar">
+    <button class="icon-btn" type="button" data-go="home" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 class="topbar-title">Histórico</h1>
+    <button class="btn btn-quiet" type="button" id="history-clear">Limpar</button>
+  </header>
+  <main class="scroll">
+    <div class="summary-grid summary-grid-tight">
+      <div class="stat"><p class="stat-value" id="hist-week">0</p><p class="stat-label">últimos 7 dias</p></div>
+      <div class="stat"><p class="stat-value" id="hist-total">0</p><p class="stat-label">a tocar, no total</p></div>
+      <div class="stat"><p class="stat-value" id="hist-sessions">0</p><p class="stat-label">sessões</p></div>
+    </div>
+    <p class="section-label">Frases mais trabalhadas</p>
+    <ul class="phrase-tally" id="hist-phrases"></ul>
+    <p class="section-label">Sessões</p>
+    <ul class="history-list" id="history-list"></ul>
+    <p class="empty" id="history-empty" hidden>Ainda não há sessões registadas. Faz o primeiro treino.</p>
+  </main>
+</section>
+
+<!-- ═══════════ Definições ═══════════ -->
+<div class="sheet-backdrop" id="sheet-backdrop" hidden></div>
+<aside class="sheet" id="sheet-settings" hidden aria-label="Definições">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <h2 class="sheet-title">Definições</h2>
+
+  <label class="switch-row">
+    <span><span class="switch-label">Sinais sonoros</span><span class="switch-hint">Contagem final e mudança de bloco</span></span>
+    <input type="checkbox" id="set-sound" class="switch">
+  </label>
+  <label class="switch-row">
+    <span><span class="switch-label">Vibração</span><span class="switch-hint">Se o telemóvel a suportar</span></span>
+    <input type="checkbox" id="set-vibrate" class="switch">
+  </label>
+  <label class="switch-row">
+    <span><span class="switch-label">Ecrã sempre ligado</span><span class="switch-hint">Durante o treino</span></span>
+    <input type="checkbox" id="set-wakelock" class="switch">
+  </label>
+
+  <div class="switch-row">
+    <span><span class="switch-label">Preparação</span><span class="switch-hint">Antes do primeiro bloco</span></span>
+    <div class="segmented" id="set-prep" role="group" aria-label="Tempo de preparação">
+      <button type="button" data-prep="0">0s</button>
+      <button type="button" data-prep="5">5s</button>
+      <button type="button" data-prep="10">10s</button>
+    </div>
+  </div>
+  <div class="switch-row">
+    <span><span class="switch-label">Aspeto</span><span class="switch-hint">Palco escuro ou papel claro</span></span>
+    <div class="segmented" id="set-theme" role="group" aria-label="Aspeto">
+      <button type="button" data-theme="auto">Auto</button>
+      <button type="button" data-theme="dark">Escuro</button>
+      <button type="button" data-theme="light">Claro</button>
+    </div>
+  </div>
+
+  <button class="btn btn-outline btn-lg" type="button" id="sheet-close">Fechar</button>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
