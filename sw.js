@@ -1,5 +1,10 @@
-/* Service worker: a app funciona sem rede depois da primeira visita. */
-const CACHE = "cadencia-v1";
+/* Service worker: a app funciona sem rede depois da primeira visita.
+
+   O identificador da versão é carimbado a cada deploy (ver
+   .github/workflows/pages.yml). Cada versão tem a sua cache, por isso um
+   deploy novo traz sempre ficheiros novos em vez de servir os antigos. */
+const VERSION = "__BUILD_ID__";
+const CACHE = `cadencia-${VERSION}`;
 const SHELL = [
   "./",
   "./index.html",
@@ -19,40 +24,49 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    (async () => {
+      const keys = await caches.keys();
+      const stale = keys.filter((key) => key.startsWith("cadencia-") && key !== CACHE);
+      await Promise.all(stale.map((key) => caches.delete(key)));
+      await self.clients.claim();
+
+      // Havia uma cache anterior: isto é uma atualização, não a primeira visita.
+      if (stale.length === 0) return;
+      const clients = await self.clients.matchAll({ includeUncontrolled: true });
+      for (const client of clients) {
+        client.postMessage({ type: "cadencia-updated", version: VERSION });
+      }
+    })()
   );
 });
 
-// Rede primeiro para o HTML (apanha versões novas), cache primeiro para o resto.
+const putInCache = (request, response) => {
+  const copy = response.clone();
+  caches.open(CACHE).then((cache) => cache.put(request, copy));
+  return response;
+};
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
 
+  // Páginas: rede primeiro, para apanhar uma versão nova mal ela exista.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
+        .then((response) => putInCache(request, response))
         .catch(() => caches.match(request).then((hit) => hit || caches.match("./index.html")))
     );
     return;
   }
 
+  // Restantes ficheiros: responde já pela cache e revalida em segundo plano.
   event.respondWith(
-    caches.match(request).then(
-      (hit) =>
-        hit ||
-        fetch(request).then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
-    )
+    caches.match(request).then((hit) => {
+      const network = fetch(request)
+        .then((response) => putInCache(request, response))
+        .catch(() => hit);
+      return hit || network;
+    })
   );
 });

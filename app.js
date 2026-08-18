@@ -119,6 +119,7 @@
     });
     const scroll = $(`#view-${name} .scroll`);
     if (scroll) scroll.scrollTop = 0;
+    maybeShowUpdate();
   }
 
   let toastTimer;
@@ -131,6 +132,20 @@
       el.hidden = true;
     }, 2600);
   }
+
+  /* ── Versão nova ────────────────────────────────────────── */
+  // Nunca interromper um treino a meio: o aviso espera pelo fim da sessão.
+  let updateReady = false;
+
+  function maybeShowUpdate() {
+    const bar = $("#update-bar");
+    if (!bar) return;
+    bar.hidden = !updateReady || run.active;
+  }
+
+  $("#update-bar").addEventListener("click", () => {
+    location.reload();
+  });
 
   /* ── Som e vibração ─────────────────────────────────────── */
   let audioCtx = null;
@@ -976,10 +991,24 @@
   showView("home");
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-    window.addEventListener("load", () => {
-      navigator.serviceWorker.register("sw.js").catch(() => {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data?.type !== "cadencia-updated") return;
+      updateReady = true;
+      maybeShowUpdate();
+    });
+
+    window.addEventListener("load", async () => {
+      try {
+        // updateViaCache: "none" — o browser vai sempre buscar o sw.js à rede,
+        // senão uma cópia em cache podia esconder um deploy durante horas.
+        const registration = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
+        // Uma app instalada pode ficar aberta dias: procurar versão nova ao voltar.
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") registration.update().catch(() => {});
+        });
+      } catch {
         /* offline fica indisponível, a app continua a funcionar */
-      });
+      }
     });
   }
 })();

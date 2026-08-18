@@ -51,6 +51,18 @@ Cada push para `main` publica o site em
 <https://nunonamorado.github.io/cadencia/> através do workflow
 `.github/workflows/pages.yml`.
 
+### Como chegam as atualizações a quem já instalou
+
+O workflow carimba o SHA do commit no `sw.js` antes de publicar, por isso cada
+deploy tem a sua cache (`cadencia-<sha>`). O service worker novo apaga as caches
+antigas, avisa a página, e a app mostra um botão **Nova versão · Atualizar** que
+recarrega quando o aluno tocar nele.
+
+O aviso nunca aparece durante um treino — ficaria por cima do cronómetro e um
+recarregamento a meio perdia a sessão. Espera pelo fim.
+
+Sem isto, os ficheiros ficariam presos à primeira versão que o telemóvel guardou.
+
 ## Estrutura
 
 | Ficheiro | O que tem |

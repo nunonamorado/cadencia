@@ -30,6 +30,11 @@ jobs:
           # Liga o Pages ao workflow sem ter de mexer nas definições do repo.
           enablement: true
 
+      - name: Stamp the build id into the service worker
+        run: |
+          sed -i "s/__BUILD_ID__/${GITHUB_SHA::12}/" sw.js
+          grep -n "^const VERSION" sw.js
+
       - name: Upload the site
         uses: actions/upload-pages-artifact@v3
         with:
